@@ -144,7 +144,7 @@ async function callGateway(body: { max_tokens?: number; messages: { role: string
 }
 
 export const humanize = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => HumanizeSchema.parse(d))
+  .validator((d: unknown) => HumanizeSchema.parse(d))
   .handler(({ data }) => guarded("humanize", data.sessionId, data.termo, async () => {
     const userContent: any[] = [];
     const isCode = data.analise === "codigo" && !!data.imageDataUrl;
@@ -208,7 +208,7 @@ const DEEP_SYSTEM_CODIGO = `Você é um mentor sênior de programação. Receber
 Em português brasileiro. Em videos/artigos/exemplosLinks, inclua 3 itens cada, COBRINDO TANTO a linguagem detectada QUANTO o uso específico do trecho. Prefira fontes confiáveis (documentação oficial, MDN, DevDocs, freeCodeCamp, GitHub, Real Python, etc.). Use URLs reais sempre que possível; quando não tiver certeza, use buscas no formato "https://www.google.com/search?q=..." ou "https://www.youtube.com/results?search_query=...".`;
 
 export const deepDive = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => DeepDiveSchema.parse(d))
+  .validator((d: unknown) => DeepDiveSchema.parse(d))
   .handler(({ data }) => guarded("deepDive", data.sessionId, data.termo, async () => {
     void bump(`METRIC#${today().slice(0, 7)}`, `deepdive#${data.analise}`);
     const isCode = data.analise === "codigo";
@@ -278,7 +278,7 @@ const NotaSchema = z.object({
 });
 
 export const enviarNota = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => NotaSchema.parse(d))
+  .validator((d: unknown) => NotaSchema.parse(d))
   .handler(async ({ data }) => {
     const ipHash = reqIpHash();
     try { await rateLimit(ipHash, "fb", 20); } catch (e) { throw new Error((e as Error).message); }
@@ -304,7 +304,7 @@ const FeedbackSchema = z.object({
 });
 
 export const reportarErro = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => FeedbackSchema.parse(d))
+  .validator((d: unknown) => FeedbackSchema.parse(d))
   .handler(async ({ data }) => {
     const ipHash = reqIpHash();
     try { await rateLimit(ipHash, "fb", 3); } catch (e) { throw new Error((e as Error).message); }
