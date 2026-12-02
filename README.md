@@ -12,10 +12,12 @@ O HeliOn começou no [Lovable](https://lovable.dev), com o modelo `google/gemini
 
 ## Arquitetura (AWS)
 
+Diagrama editável em [`docs/helion-arquitetura.drawio`](docs/helion-arquitetura.drawio) (imagem: [`docs/helion-arquitetura.png`](docs/helion-arquitetura.png)).
+
 ```
 Usuário ──HTTPS──> CloudFront (compressão br/gzip, SecurityHeadersPolicy, HTML em cache s-maxage=300)
    ├─ /assets/*, /robots.txt, /favicon.ico, /og.png ──OAC──> S3 privado (immutable, 1 ano)
-   └─ /, /_serverFn/*, /api/t ──header secreto X-Origin-Verify──> Lambda (Function URL, Node 22 arm64, 512 MB, 25 s)
+   └─ /, /_serverFn/*, /api/t ──header secreto X-Origin-Verify──> Lambda (Function URL, Node 26 arm64, 512 MB, 25 s)
         ├─ Bedrock Nova Lite (Converse; texto + imagem; timeout 20 s, 2 tentativas)
         ├─ DynamoDB on-demand (tabela única: telemetria, notas, contestações, rate limit/cota; TTL; PITR)
         └─ SNS helion-feedback ──e-mail──> casthiel.cloud@gmail.com
@@ -24,10 +26,11 @@ CloudWatch: logs 14 dias + alarmes Errors/Throttles -> SNS · Budgets: monthly-5
 
 | Camada | Tecnologia |
 |---|---|
-| Framework | TanStack Start (SSR) + TanStack Router, React 19, Vite 7, Bun |
+| Framework | TanStack Start (SSR) + TanStack Router, React 19, Vite 8, Nitro 3, Bun |
 | IA | Amazon Bedrock `us.amazon.nova-lite-v1:0` via `ConverseCommand` (`src/lib/helion.functions.ts`) |
 | Back-end | Server functions `humanize`, `deepDive`, `enviarNota`, `reportarErro` + `POST /api/t` (telemetria em lote via `fetch` com keepalive, em `src/server.ts`) |
 | Dados | DynamoDB on-demand, tabela única (`TABLE_NAME`, `src/lib/backend.server.ts`). SNS `helion-feedback` (`TOPIC_ARN`) para e-mail. O Supabase está escafoldado e **não é usado** pela aplicação. |
+| Runtime | AWS Lambda `nodejs26.x` (arm64), definido em `infra/template.yaml` (suporte da AWS até 30/04/2029). Build/dev local: Node ≥ 24 (`.nvmrc` = 26) |
 | Infra | SAM: `infra/template.yaml`, deploy: `infra/deploy.sh` |
 
 ### Segurança e anti-abuso
@@ -62,6 +65,10 @@ Fluxo dos dados:
 
 **Supabase:** os clientes e o middleware de auth continuam em `src/integrations/supabase/`, a dependência `@supabase/supabase-js` está no `package.json`, e o template ainda passa `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY` para a Lambda. Nenhuma rota nem server function importa esses clientes — o Supabase **não é usado** pela aplicação hoje. Os dados de produção passam só pelo DynamoDB e pelo SNS.
 
+### Dependências e runtime
+
+Atualizadas em dez/2026: Lambda `nodejs26.x`, Vite 8 + `@vitejs/plugin-react` 6 (exigidos pelo TanStack Start 1.170), Nitro 3 (rc), zod 4, ESLint 10, `@types/node` 26, `lucide-react` 1. Ficaram de fora, de propósito: **TypeScript 7** (quebra o `typescript-eslint`, então o lint), **recharts 3** e **react-day-picker 10** (quebram a tipagem dos componentes shadcn `chart` e `calendar`, que a aplicação não usa). O `bunfig.toml` ignora versões publicadas há menos de 24 h.
+
 ## Deploy
 
 ```bash
@@ -79,6 +86,7 @@ bun run dev       # http://localhost:3000 (padrão do Vite)
 bun run build      # build de produção
 bun run preview     # serve o build de produção localmente
 bun run lint          # eslint
+node infra/smoke-local.mjs   # smoke test do bundle da Lambda (após o build; não chama a AWS)
 bun run format          # prettier --write
 ```
 
