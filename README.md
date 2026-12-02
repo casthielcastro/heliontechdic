@@ -19,11 +19,11 @@ O HeliOn começou no [Lovable](https://lovable.dev), com o modelo `google/gemini
 | Dados/estado | TanStack Query |
 | Build | Vite 7, preset Nitro `aws-lambda` (local: `NITRO_PRESET=node-server`) |
 | IA | Amazon Bedrock, Amazon Nova Lite (`us.amazon.nova-lite-v1:0`), via `ConverseCommand` em `src/lib/helion.functions.ts` |
-| Runtime em produção | AWS: CloudFront + S3 privado (OAC) + Lambda arm64 (Node 22, 512 MB) |
+| Runtime em produção | AWS: CloudFront + S3 privado (OAC) + Lambda arm64 (Node.js 26 — `nodejs26.x`, 512 MB) |
 | Origem (substituída) | Gemini 2.5 Flash pelo AI Gateway do Lovable, em Cloudflare Workers |
 | Gerenciador de pacotes | [Bun](https://bun.sh) |
 
-Nesta branch (`main`), as server functions publicadas são só `humanize` e `deepDive`.
+Nesta branch (`main`), as server functions publicadas são só `humanize` e `deepDive`. As dependências desta branch não foram atualizadas junto com a migração para Node.js 26: o build (Vite 7 + Nitro) foi validado em Node 26, mas as versões mais novas (Vite 8, TanStack Start 1.170, zod 4 etc.) estão só na branch [`aws-deploy`](https://github.com/casthielcastro/heliontechdic/tree/aws-deploy), que é a de produção.
 
 ## Camada de dados
 
