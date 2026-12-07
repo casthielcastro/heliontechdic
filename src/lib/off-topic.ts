@@ -23,16 +23,17 @@ export function googleSearchUrl(termo: string): string {
 
 export function offTopicCopy(termo: string): { text: string; href: string; linkLabel: string } {
   const t = termo.trim();
+  const linkLabel = "Pesquisar no Google";
   if (t) {
     return {
-      text: `O termo "${t}" não parece ser de tecnologia, então o HeliOn não vai explicá-lo. Nesse caso, talvez seja melhor pesquisar no Google:`,
+      text: "Esse termo não parece ser de tecnologia, então o HeliOn não vai explicá-lo. Nesse caso, talvez seja melhor pesquisar no Google:",
       href: googleSearchUrl(t),
-      linkLabel: `Pesquisar "${t}" no Google`,
+      linkLabel,
     };
   }
   return {
     text: "Essa imagem não parece ser de tecnologia, então o HeliOn não vai explicá-la. Nesse caso, talvez seja melhor pesquisar no Google:",
     href: "https://www.google.com/",
-    linkLabel: "Pesquisar no Google",
+    linkLabel,
   };
 }
