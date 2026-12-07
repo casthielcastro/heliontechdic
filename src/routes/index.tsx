@@ -4,6 +4,7 @@ import { forwardRef, useCallback, useEffect, useId, useMemo, useRef, useState, t
 import { humanize, deepDive, enviarNota, reportarErro } from "@/lib/helion.functions";
 import helionLogo from "@/assets/helion-logo.webp";
 import { track, sessionId, initTelemetry } from "@/lib/telemetry";
+import { offTopicCopy } from "@/lib/off-topic";
 
 export const Route = createFileRoute("/")({
   component: Helion,
@@ -272,6 +273,7 @@ function Helion() {
   })();
   const langMatch = analise === "codigo" && resposta ? resposta.match(/Linguagem detectada:\*\*\s*([^\n*]+)/i) : null;
   const deepFromResult = langMatch?.[1]?.trim() || termo.trim() || "imagem enviada";
+  const off = offTopicCopy(termo);
 
   return (
     <div style={pageBg}>
@@ -413,11 +415,16 @@ function Helion() {
           {foraEscopo && !loading && (
             <div style={{ ...glassCard, marginTop: 20, borderColor: C.borderAmberHi }}>
               <div style={{ fontFamily: FONT_MONO, fontSize: 12, color: C.amber, letterSpacing: "0.12em", marginBottom: 6 }}>FORA DE ESCOPO</div>
-              <h2 style={{ fontFamily: FONT_DISPLAY, color: C.text, fontSize: 20, margin: "4px 0 12px", fontWeight: 600 }}>Esse termo não parece ser de tecnologia.</h2>
-              <p style={{ fontFamily: FONT_BODY, color: C.textMd, fontSize: 15, lineHeight: 1.6 }}>
-                O HELION explica apenas termos de tecnologia. Tente uma sigla, ferramenta ou conceito da área.
+              <p style={{ fontFamily: FONT_BODY, color: C.textMd, fontSize: 15, lineHeight: 1.6, margin: "4px 0 16px" }}>
+                {off.text}
               </p>
-              <button type="button" onClick={reset} style={ghostBtn}>Tentar outro termo</button>
+              <a href={off.href} target="_blank" rel="noopener noreferrer"
+                style={{ display: "inline-block", color: C.amber, fontFamily: FONT_BODY, fontSize: 15, fontWeight: 500, textDecoration: "underline", textUnderlineOffset: 3 }}>
+                {off.linkLabel}
+              </a>
+              <div style={{ marginTop: 20 }}>
+                <button type="button" onClick={reset} style={ghostBtn}>Tentar outro termo</button>
+              </div>
             </div>
           )}
 

@@ -4,6 +4,7 @@ import { BedrockRuntimeClient, ConverseCommand, type ContentBlock, type ImageFor
 import { NodeHttpHandler } from "@smithy/node-http-handler";
 import { z } from "zod";
 import { FriendlyError, bump, clientIp, event, hashIp, newId, notify, nowSec, put, rateLimit, today, DAY } from "./backend.server";
+import { isOffTopicResponse, OFF_TOPIC_SENTINEL } from "./off-topic";
 
 const MODEL = process.env.BEDROCK_MODEL_ID || "us.amazon.nova-lite-v1:0";
 const bedrock = new BedrockRuntimeClient({
@@ -90,6 +91,13 @@ function sizeText(tamanho: Length) {
 }
 
 function systemPrompt(modo: Mode, tamanho: Length, analise: Analise) {
+  const offTopicRule = `REGRA ABSOLUTA DE ESCOPO:
+- Você só explica termos, siglas, expressões, ferramentas, conceitos, jargões ou imagens de TECNOLOGIA (computação, programação, hardware, software, internet, redes, segurança da informação, IA, nuvem, dados, DevOps e afins).
+- Palavras ambíguas que TÊM significado real em tecnologia DEVEM ser explicadas no sentido tecnológico (exemplos: Python, Docker, Java, cookie, bug, nuvem, cache, vírus, token, ram, ponteiro, rede, protocolo).
+- Se o termo ou a imagem NÃO for de tecnologia, NÃO invente uma ligação com a área, NÃO faça piada e NÃO explique o sentido comum. Responda SOMENTE com esta palavra, sem aspas, sem pontuação, sem JSON e sem qualquer outro texto:
+${OFF_TOPIC_SENTINEL}
+Exemplos: "Docker" → explique; "Python" → explique; "cookie" → explique (cookie HTTP); "Peido" → ${OFF_TOPIC_SENTINEL}; "Banana" → ${OFF_TOPIC_SENTINEL}.`;
+
   if (analise === "codigo") {
     return `Você é um mentor sênior de programação. A entrada é uma imagem contendo código-fonte. Sua tarefa:
 
@@ -105,12 +113,13 @@ function systemPrompt(modo: Mode, tamanho: Length, analise: Analise) {
 REGRAS:
 - Português brasileiro, tom: ${toneText(modo)}.
 - Extensão: ${sizeText(tamanho)}, mas NUNCA pule a análise linha a linha.
-- Se a imagem NÃO contiver código de programação, responda APENAS com: {"fora_de_escopo":true}
+- ${offTopicRule}
+- Se a imagem NÃO contiver código de programação, responda SOMENTE com ${OFF_TOPIC_SENTINEL}.
 - Texto puro com **negrito** para destaque; sem markdown com #; pode usar \`crase\` para trechos curtos de código.`;
   }
-  return `Você é um especialista apaixonado em tecnologia. Responde APENAS sobre tecnologia, computação, programação, hardware, software, internet, redes, segurança, IA e afins.
+  return `Você é um especialista apaixonado em tecnologia.
 
-REGRA ABSOLUTA: se o termo/imagem NÃO for de tecnologia, responda SOMENTE com o JSON exato: {"fora_de_escopo":true}
+${offTopicRule}
 
 Se for sobre tecnologia:
 - Português brasileiro
@@ -152,7 +161,7 @@ export const humanize = createServerFn({ method: "POST" })
       ? `Analise o código presente nesta imagem conforme as instruções do sistema (linguagem, propósito, linha a linha, boas práticas).${data.termo ? ` Contexto do usuário: "${data.termo}".` : ""}`
       : data.imageDataUrl
       ? `Identifique e explique os jargões, siglas ou expressões técnicas presentes nesta imagem.${data.termo ? ` Contexto adicional do usuário: "${data.termo}".` : ""}`
-      : `Explique o seguinte termo/sigla/expressão de tecnologia: "${data.termo}"`;
+      : `Explique o seguinte termo/sigla/expressão de tecnologia: "${data.termo}". Se não for de tecnologia, responda somente ${OFF_TOPIC_SENTINEL}.`;
     userContent.push({ type: "text", text: userText });
     if (data.imageDataUrl) {
       userContent.push({
@@ -170,9 +179,9 @@ export const humanize = createServerFn({ method: "POST" })
     });
 
     const trimmed = content.trim();
-    if (trimmed.includes('"fora_de_escopo"') && trimmed.includes("true")) {
+    if (isOffTopicResponse(trimmed)) {
       void bump(`METRIC#${today().slice(0, 7)}`, `humanize#${data.modo}#${data.tamanho}#${data.analise}#fora`);
-      return { foraDeEscopo: true as const, requestId: newId() };
+      return { foraDeEscopo: true as const, termo: data.termo, requestId: newId() };
     }
     void bump(`METRIC#${today().slice(0, 7)}`, `humanize#${data.modo}#${data.tamanho}#${data.analise}${data.imageDataUrl ? "#img" : ""}`);
     return { foraDeEscopo: false as const, texto: trimmed, requestId: newId() };

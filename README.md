@@ -2,7 +2,7 @@
 
 HELION é um glossário interativo de tecnologia com IA. O usuário digita um termo, sigla ou expressão técnica (ou envia um print/foto) e a aplicação devolve uma explicação humanizada em português — em tom casual ou técnico, curta ou longa. Há também um modo de **análise de código**, que identifica a linguagem de um trecho de código em uma imagem e explica linha a linha, e um modo **"deep dive"**, que expande o termo com exemplo prático, analogia, tópicos relacionados e links de referência.
 
-Se o termo/imagem não for sobre tecnologia, a IA responde que está fora do escopo em vez de alucinar uma resposta.
+Se o termo ou a imagem não for de tecnologia, o HeliOn não explica: mostra uma frase fixa e um link para pesquisar o termo no Google, em vez de inventar uma ligação com a área.
 
 Produção: **https://usehelion.com.br** (AWS, conta pessoal, foco em custo mínimo).
 
