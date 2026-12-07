@@ -39,12 +39,15 @@ check("google url encodes term", googleSearchUrl("Peido") === "https://www.googl
 check("google url encodes space", googleSearchUrl("  máquina virtual ") === "https://www.google.com/search?q=m%C3%A1quina%20virtual");
 
 const peido = offTopicCopy("Peido");
-check("copy text (term)", peido.text === 'O termo "Peido" não parece ser de tecnologia, então o HeliOn não vai explicá-lo. Nesse caso, talvez seja melhor pesquisar no Google:');
-check("copy link label", peido.linkLabel === 'Pesquisar "Peido" no Google');
-check("copy href", peido.href === "https://www.google.com/search?q=Peido");
+check("copy text (term)", peido.text === "Esse termo não parece ser de tecnologia, então o HeliOn não vai explicá-lo. Nesse caso, talvez seja melhor pesquisar no Google:");
+check("copy link label", peido.linkLabel === "Pesquisar no Google");
+check("copy href keeps term only in URL", peido.href === "https://www.google.com/search?q=Peido");
+check("term not in visible text", !peido.text.toLowerCase().includes("peido"));
+check("term not in link label", !peido.linkLabel.toLowerCase().includes("peido"));
 
 const img = offTopicCopy("  ");
-check("copy text (image)", img.text.startsWith("Essa imagem não parece ser de tecnologia"));
+check("copy text (image)", img.text === "Essa imagem não parece ser de tecnologia, então o HeliOn não vai explicá-la. Nesse caso, talvez seja melhor pesquisar no Google:");
+check("copy image link label", img.linkLabel === "Pesquisar no Google");
 check("copy image href", img.href === "https://www.google.com/");
 
 process.exit(fail ? 1 : 0);
